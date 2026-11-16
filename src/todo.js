@@ -69,8 +69,21 @@ export function countActive(tasks) {
 }
 
 // TODO: вернуть объект { total, active, done, titles }.
+/**
+ * Возвращает сводку по списку задач.
+ * active считается через countActive — единственное место с этим правилом.
+ * @param {Array<{ title: string, done: boolean }>} tasks
+ * @returns {{ total: number, active: number, done: number, titles: string[] }}
+ */
 export function summarizeTasks(tasks) {
-  throw new Error("Не реализовано");
+  const active = countActive(tasks);
+
+  return {
+    total: tasks.length,
+    active,
+    done: tasks.length - active,
+    titles: tasks.map((task) => task.title),
+  };
 }
 
 // TODO (async): взять api.fetchTitles() -> массив названий,

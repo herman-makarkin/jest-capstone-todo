@@ -5,6 +5,7 @@ import {
   removeTask,
   findTask,
   countActive,
+  summarizeTasks,
 } from "./todo";
 
 // ============================================================
@@ -164,6 +165,42 @@ describe("countActive", () => {
     const source = [task("Хлеб"), task("Молоко", true)];
 
     expect(countActive(source)).toBe(1);
+    expect(source).toEqual([
+      { title: "Хлеб", done: false },
+      { title: "Молоко", done: true },
+    ]);
+  });
+});
+
+describe("summarizeTasks", () => {
+  const tasks = [task("Хлеб"), task("Молоко", true), task("Яйца")];
+
+  test("считает totals и собирает названия", () => {
+    expect(summarizeTasks(tasks)).toEqual({
+      total: 3,
+      active: 2,
+      done: 1,
+      titles: ["Хлеб", "Молоко", "Яйца"],
+    });
+  });
+
+  test("корректен для пустого списка", () => {
+    expect(summarizeTasks([])).toEqual({
+      total: 0,
+      active: 0,
+      done: 0,
+      titles: [],
+    });
+  });
+
+  test("снимок структуры отчёта", () => {
+    expect(summarizeTasks(tasks)).toMatchSnapshot();
+  });
+
+  test("не мутирует исходный массив", () => {
+    const source = [task("Хлеб"), task("Молоко", true)];
+
+    expect(summarizeTasks(source).titles).toEqual(["Хлеб", "Молоко"]);
     expect(source).toEqual([
       { title: "Хлеб", done: false },
       { title: "Молоко", done: true },
