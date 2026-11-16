@@ -87,6 +87,34 @@ export function summarizeTasks(tasks) {
 }
 
 /**
+ * БОНУС. Возвращает НОВЫЙ массив только с невыполненными задачами.
+ * @param {Array<{ title: string, done: boolean }>} tasks
+ * @returns {Array<{ title: string, done: boolean }>}
+ */
+export function filterActive(tasks) {
+  return tasks.filter((task) => !task.done);
+}
+
+/**
+ * БОНУС. Возвращает НОВЫЙ массив, в котором задача с oldTitle
+ * получает newTitle. Статус done сохраняется.
+ * Пустое новое название запрещено тем же правилом, что и создание задачи.
+ * @param {Array<{ title: string, done: boolean }>} tasks
+ * @param {string} oldTitle
+ * @param {string} newTitle
+ * @returns {Array<{ title: string, done: boolean }>}
+ */
+export function renameTask(tasks, oldTitle, newTitle) {
+  if (!newTitle) {
+    throw new Error("Название задачи обязательно");
+  }
+
+  return tasks.map((task) =>
+    task.title === oldTitle ? { ...task, title: newTitle } : task
+  );
+}
+
+/**
  * Асинхронно загружает названия через переданный API и превращает
  * их в задачи. Зависимость передаётся аргументом — в тесте достаточно подавать мок.
  * Ошибку сети намеренно НЕ перехватывает: решением занимается вызывающий код.

@@ -8,6 +8,9 @@ import {
   summarizeTasks,
   loadTasks,
   scheduleAutosave,
+  // бонусные функции
+  filterActive,
+  renameTask,
 } from "./todo";
 
 // ============================================================
@@ -357,5 +360,75 @@ describe("scheduleAutosave", () => {
     expect(storage.save).toHaveBeenCalledTimes(2);
     expect(storage.save).toHaveBeenNthCalledWith(1, tasks);
     expect(storage.save).toHaveBeenNthCalledWith(2, other);
+  });
+});
+
+// ============================================================
+// БОНУС: дополнительные чистые функции поверх спецификации.
+// ============================================================
+
+describe("filterActive", () => {
+  test("оставляет только невыполненные задачи", () => {
+    const tasks = [task("Хлеб"), task("Молоко", true), task("Яйца")];
+
+    expect(filterActive(tasks)).toEqual([
+      { title: "Хлеб", done: false },
+      { title: "Яйца", done: false },
+    ]);
+  });
+
+  test("даёт пустой массив, когда выполнено всё", () => {
+    expect(filterActive([task("Хлеб", true)])).toEqual([]);
+  });
+
+  test("не мутирует исходный массив", () => {
+    const source = [task("Хлеб"), task("Молоко", true)];
+
+    const result = filterActive(source);
+
+    expect(result).not.toBe(source);
+    expect(source).toHaveLength(2);
+  });
+});
+
+describe("renameTask", () => {
+  const tasks = [task("Хлеб"), task("Молоко", true)];
+
+  test("меняет название указанной задачи", () => {
+    expect(renameTask(tasks, "Хлеб", "Батон")).toEqual([
+      { title: "Батон", done: false },
+      { title: "Молоко", done: true },
+    ]);
+  });
+
+  test("сохраняет статус done переименованной задачи", () => {
+    expect(renameTask(tasks, "Молоко", "Кефир")).toEqual([
+      { title: "Хлеб", done: false },
+      { title: "Кефир", done: true },
+    ]);
+  });
+
+  test("оставляет список без изменений, если задача не найдена", () => {
+    expect(renameTask(tasks, "Сырок", "Ряженка")).toEqual(tasks);
+  });
+
+  test("не мутирует исходный массив и его задачи", () => {
+    const source = [task("Хлеб")];
+
+    const result = renameTask(source, "Хлеб", "Батон");
+
+    expect(result).not.toBe(source);
+    expect(result[0]).not.toBe(source[0]);
+    expect(source).toEqual([{ title: "Хлеб", done: false }]);
+  });
+
+  test.each([
+    ["пустая строка", ""],
+    ["null", null],
+    ["undefined", undefined],
+  ])("бросает ошибку на новое название: %s", (_label, bad) => {
+    expect(() => renameTask(tasks, "Хлеб", bad)).toThrow(
+      "Название задачи обязательно"
+    );
   });
 });
