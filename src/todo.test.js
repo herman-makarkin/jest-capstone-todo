@@ -6,6 +6,7 @@ import {
   findTask,
   countActive,
   summarizeTasks,
+  loadTasks,
 } from "./todo";
 
 // ============================================================
@@ -205,5 +206,72 @@ describe("summarizeTasks", () => {
       { title: "Хлеб", done: false },
       { title: "Молоко", done: true },
     ]);
+  });
+});
+
+// Зависимость (сеть) полностью подменена — реальных запросов тест не делает.
+describe("loadTasks", () => {
+  test("превращает названия с API в новые активные задачи", async () => {
+    const api = { fetchTitles: jest.fn().mockResolvedValue(["Хлеб", "Молоко"]) };
+
+    const tasks = await loadTasks(api);
+
+    expect(tasks).toEqual([
+      { title: "Хлеб", done: false },
+      { title: "Молоко", done: false },
+    ]);
+  });
+
+  test("обращается к API ровно один раз и без аргументов", async () => {
+    const api = { fetchTitles: jest.fn().mockResolvedValue([]) };
+
+    await loadTasks(api);
+
+    expect(api.fetchTitles).toHaveBeenCalledTimes(1);
+    expect(api.fetchTitles).toHaveBeenCalledWith();
+  });
+
+  test("пустой ответ API — пустой список задач", async () => {
+    const api = { fetchTitles: jest.fn().mockResolvedValue([]) };
+
+    await expect(loadTasks(api)).resolves.toEqual([]);
+  });
+
+  test("строит новый массив: изменение ответа API не влияет на результат", async () => {
+    const titles = ["Хлеб"];
+    const api = { fetchTitles: jest.fn().mockResolvedValue(titles) };
+
+    const tasks = await loadTasks(api);
+    titles.push("Молоко");
+
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]).toEqual(createTask("Хлеб"));
+  });
+
+  test("просрывает ошибку сети наружу", async () => {
+    const api = {
+      fetchTitles: jest.fn().mockRejectedValue(new Error("Сеть недоступна")),
+    };
+
+    await expect(loadTasks(api)).rejects.toThrow("Сеть недоступна");
+    expect(api.fetchTitles).toHaveBeenCalledTimes(1);
+  });
+
+  test("ошибка сети — это тот же экземпляр ошибки", async () => {
+    const networkError = new Error("Timeout");
+    const api = { fetchTitles: jest.fn().mockRejectedValue(networkError) };
+
+    await expect(loadTasks(api)).rejects.toThrow(networkError);
+  });
+
+  test("не вызывает save у мокнутого хранилища (загрузка не сохраняет)", async () => {
+    const api = {
+      fetchTitles: jest.fn().mockResolvedValue(["Хлеб"]),
+      save: jest.fn(),
+    };
+
+    await loadTasks(api);
+
+    expect(api.save).not.toHaveBeenCalled();
   });
 });

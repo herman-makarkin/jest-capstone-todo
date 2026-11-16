@@ -86,10 +86,17 @@ export function summarizeTasks(tasks) {
   };
 }
 
-// TODO (async): взять api.fetchTitles() -> массив названий,
-// вернуть массив задач. Ошибку сети пробросить.
+/**
+ * Асинхронно загружает названия через переданный API и превращает
+ * их в задачи. Зависимость передаётся аргументом — в тесте достаточно подавать мок.
+ * Ошибку сети намеренно НЕ перехватывает: решением занимается вызывающий код.
+ * @param {{ fetchTitles: () => Promise<string[]> }} api
+ * @returns {Promise<Array<{ title: string, done: boolean }>>}
+ */
 export async function loadTasks(api) {
-  throw new Error("Не реализовано");
+  const titles = await api.fetchTitles();
+
+  return titles.map((title) => createTask(title));
 }
 
 // TODO: запланировать storage.save(tasks) через delay мс (по умолчанию 1000).
