@@ -22,7 +22,7 @@ import {
 //   toggleTask      → toEqual + иммутабельность
 //   addTask         → toEqual на новый массив + иммутабельность + toThrow
 //   removeTask      → toEqual + иммутабельность
-//   findTask        → toBeDefined / toBeUndefined
+//   findTask        → toEqual / toBe (тот же объект) / toBeUndefined
 //   countActive     → toBe (пустой и смешанный списки)
 //   summarizeTasks  → toMatchSnapshot
 //   loadTasks       → jest.fn() + mockResolvedValue/mockRejectedValue + await

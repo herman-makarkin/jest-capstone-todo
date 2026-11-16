@@ -12,4 +12,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      # Coverage runs the whole suite and enforces the 90% threshold
+      # configured in jest.config.js (this repo is at 100%).
+      - run: npm run test:coverage
