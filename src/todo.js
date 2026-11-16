@@ -99,8 +99,15 @@ export async function loadTasks(api) {
   return titles.map((title) => createTask(title));
 }
 
-// TODO: запланировать storage.save(tasks) через delay мс (по умолчанию 1000).
-// Вернуть id таймера.
+/**
+ * Планирует сохранение storage.save(tasks) через delay мс.
+ * Возвращает id таймера, чтобы вызывающий код мог отменить автосохранение.
+ * Хранилище приходит аргументом — в тесте это jest.fn() плюс виртуальное время.
+ * @param {{ save: (tasks: Array) => void }} storage
+ * @param {Array} tasks
+ * @param {number} [delay=1000]
+ * @returns {*} id таймера для clearTimeout
+ */
 export function scheduleAutosave(storage, tasks, delay = 1000) {
-  throw new Error("Не реализовано");
+  return setTimeout(() => storage.save(tasks), delay);
 }

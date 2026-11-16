@@ -7,6 +7,7 @@ import {
   countActive,
   summarizeTasks,
   loadTasks,
+  scheduleAutosave,
 } from "./todo";
 
 // ============================================================
@@ -273,5 +274,88 @@ describe("loadTasks", () => {
     await loadTasks(api);
 
     expect(api.save).not.toHaveBeenCalled();
+  });
+});
+
+// Виртуальное время: тест не ждёт реальные секунды, а прокручивает таймеры.
+describe("scheduleAutosave", () => {
+  let storage;
+  let tasks;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    storage = { save: jest.fn() };
+    tasks = [task("Хлеб"), task("Молоко", true)];
+  });
+
+  // Возвращаем реальное время, чтобы не заразить другие наборы тестов.
+  afterEach(() => {
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  });
+
+  test("не сохраняет сразу — только по истечении задержки", () => {
+    scheduleAutosave(storage, tasks, 1000);
+
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+
+  test("сохраняет задачи после прокрутки на delay", () => {
+    scheduleAutosave(storage, tasks, 1000);
+
+    jest.advanceTimersByTime(1000);
+
+    expect(storage.save).toHaveBeenCalledTimes(1);
+    expect(storage.save).toHaveBeenCalledWith(tasks);
+  });
+
+  test("жду точного момента: 999 мс рано, 1000 мс вовремя", () => {
+    scheduleAutosave(storage, tasks, 1000);
+
+    jest.advanceTimersByTime(999);
+    expect(storage.save).not.toHaveBeenCalled();
+
+    jest.advanceTimersByTime(1);
+    expect(storage.save).toHaveBeenCalledTimes(1);
+  });
+
+  test("задержка по умолчанию = 1000 мс (вызов без delay)", () => {
+    scheduleAutosave(storage, tasks);
+
+    jest.advanceTimersByTime(999);
+    expect(storage.save).not.toHaveBeenCalled();
+
+    jest.advanceTimersByTime(1);
+    expect(storage.save).toHaveBeenCalledWith(tasks);
+  });
+
+  test("принимает нестандартную задержку", () => {
+    scheduleAutosave(storage, tasks, 250);
+
+    jest.advanceTimersByTime(250);
+
+    expect(storage.save).toHaveBeenCalledTimes(1);
+  });
+
+  test("возвращает id таймера, который можно отменить", () => {
+    const timerId = scheduleAutosave(storage, tasks, 1000);
+
+    expect(timerId).toBeDefined();
+    clearTimeout(timerId);
+
+    jest.advanceTimersByTime(5000);
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+
+  test("каждый вызов планировщика — отдельное сохранение", () => {
+    const other = [task("Яйца")];
+
+    scheduleAutosave(storage, tasks, 100);
+    scheduleAutosave(storage, other, 100);
+    jest.advanceTimersByTime(100);
+
+    expect(storage.save).toHaveBeenCalledTimes(2);
+    expect(storage.save).toHaveBeenNthCalledWith(1, tasks);
+    expect(storage.save).toHaveBeenNthCalledWith(2, other);
   });
 });
