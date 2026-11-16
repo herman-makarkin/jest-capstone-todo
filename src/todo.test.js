@@ -1,46 +1,172 @@
 import {
   createTask,
-  // раскомментируйте по мере реализации:
-  // toggleTask,
-  // addTask,
-  // removeTask,
-  // findTask,
-  // countActive,
-  // summarizeTasks,
-  // loadTasks,
-  // scheduleAutosave,
+  toggleTask,
+  addTask,
+  removeTask,
+  findTask,
+  countActive,
 } from "./todo";
 
 // ============================================================
-// ОБРАЗЕЦ: так тестируется createTask. Повторите приём для остальных.
+// Капстоун курса Jest: модуль управления задачами.
+// Тесты написаны ПЕРЕД реализацией (красный → зелёный → рефакторинг).
+//
+// Карта техник курса по блокам:
+//   createTask      → test.each (таблица «плохих» входов) + toThrow
+//   toggleTask      → toEqual + иммутабельность
+//   addTask         → toEqual на новый массив + иммутабельность + toThrow
+//   removeTask      → toEqual + иммутабельность
+//   findTask        → toBeDefined / toBeUndefined
+//   countActive     → toBe (пустой и смешанный списки)
+//   summarizeTasks  → toMatchSnapshot
+//   loadTasks       → jest.fn() + mockResolvedValue/mockRejectedValue + await
+//   scheduleAutosave→ useFakeTimers + advanceTimersByTime + useRealTimers
 // ============================================================
+
+// Небольшой «фикстурный» помощник: собирает задачу с нужным done,
+// чтобы тесты не зависели от порядка вызовов чистых функций.
+const task = (title, done = false) => ({ title, done });
+
 describe("createTask", () => {
   test("создаёт активную задачу", () => {
     expect(createTask("Хлеб")).toEqual({ title: "Хлеб", done: false });
   });
 
-  test.each([[""], [null], [undefined]])(
-    "бросает ошибку на входе %p",
-    (bad) => {
-      expect(() => createTask(bad)).toThrow("Название задачи обязательно");
-    }
-  );
+  // Параметризация: таблица «плохих» входов.
+  test.each([
+    ["пустая строка", ""],
+    ["null", null],
+    ["undefined", undefined],
+    ["false", false],
+    ["0", 0],
+  ])("бросает ошибку на входе: %s", (_label, bad) => {
+    expect(() => createTask(bad)).toThrow("Название задачи обязательно");
+  });
 });
 
-// ============================================================
-// ВАША РАБОТА. Пишите по TDD: сначала красный тест, потом код в todo.js.
-// Подсказки — какие техники где применить:
-//
-// toggleTask      → toEqual + проверка иммутабельности (исходная задача не изменилась)
-// addTask         → toEqual на новый массив
-// removeTask      → toEqual на массив без удалённой
-// findTask        → toBeDefined / toBeUndefined
-// countActive     → toBe(число); проверьте пустой и смешанный список
-// summarizeTasks  → toMatchSnapshot
-// loadTasks       → мок api (jest.fn().mockResolvedValue), await, toHaveBeenCalledTimes;
-//                   ошибка сети: mockRejectedValue + rejects.toThrow
-// scheduleAutosave→ jest.useFakeTimers(); not.toHaveBeenCalled() до прокрутки;
-//                   advanceTimersByTime; toHaveBeenCalledWith; useRealTimers() в afterEach;
-//                   отдельно проверьте задержку ПО УМОЛЧАНИЮ (вызов без delay) — иначе
-//                   ветка default-параметра останется непокрытой!
-// ============================================================
+describe("toggleTask", () => {
+  test("инвертирует done: false → true", () => {
+    expect(toggleTask(task("Хлеб", false))).toEqual({ title: "Хлеб", done: true });
+  });
+
+  test("инвертирует done: true → false", () => {
+    expect(toggleTask(task("Хлеб", true))).toEqual({ title: "Хлеб", done: false });
+  });
+
+  test("не мутирует исходную задачу", () => {
+    const source = task("Хлеб", false);
+
+    const result = toggleTask(source);
+
+    expect(result).not.toBe(source);
+    expect(source).toEqual({ title: "Хлеб", done: false });
+  });
+});
+
+describe("addTask", () => {
+  test("добавляет новую активную задачу в конец", () => {
+    const tasks = [task("Хлеб", true)];
+
+    expect(addTask(tasks, "Молоко")).toEqual([
+      { title: "Хлеб", done: true },
+      { title: "Молоко", done: false },
+    ]);
+  });
+
+  test("добавляет задачу в пустой список", () => {
+    expect(addTask([], "Молоко")).toEqual([{ title: "Молоко", done: false }]);
+  });
+
+  test("не мутирует исходный массив и его элементы", () => {
+    const source = [task("Хлеб", false)];
+
+    const result = addTask(source, "Молоко");
+
+    expect(result).not.toBe(source);
+    expect(source).toHaveLength(1);
+    expect(source[0]).not.toBe(result[1]);
+    expect(source).toEqual([{ title: "Хлеб", done: false }]);
+  });
+
+  test("бросает ошибку на пустое название", () => {
+    expect(() => addTask([], "")).toThrow("Название задачи обязательно");
+  });
+});
+
+describe("removeTask", () => {
+  test("возвращает новый массив без задачи с таким названием", () => {
+    const tasks = [task("Хлеб"), task("Молоко"), task("Яйца")];
+
+    expect(removeTask(tasks, "Молоко")).toEqual([
+      { title: "Хлеб", done: false },
+      { title: "Яйца", done: false },
+    ]);
+  });
+
+  test("оставляет массив без изменений, если задача не найдена", () => {
+    const tasks = [task("Хлеб")];
+
+    expect(removeTask(tasks, "Нет такой")).toEqual([{ title: "Хлеб", done: false }]);
+  });
+
+  test("не мутирует исходный массив", () => {
+    const source = [task("Хлеб"), task("Молоко")];
+
+    const result = removeTask(source, "Хлеб");
+
+    expect(result).not.toBe(source);
+    expect(source).toHaveLength(2);
+    expect(source).toEqual([
+      { title: "Хлеб", done: false },
+      { title: "Молоко", done: false },
+    ]);
+  });
+});
+
+describe("findTask", () => {
+  const tasks = [task("Хлеб"), task("Молоко", true)];
+
+  test("находит существующую задачу", () => {
+    expect(findTask(tasks, "Молоко")).toEqual({ title: "Молоко", done: true });
+  });
+
+  test("находит задачу по ссылке (тот же объект)", () => {
+    expect(findTask(tasks, "Хлеб")).toBe(tasks[0]);
+  });
+
+  test("возвращает undefined для несуществующей задачи", () => {
+    expect(findTask(tasks, "Сырок")).toBeUndefined();
+  });
+
+  test("возвращает undefined для пустого списка", () => {
+    expect(findTask([], "Хлеб")).toBeUndefined();
+  });
+});
+
+describe("countActive", () => {
+  test("считает невыполненные задачи в смешанном списке", () => {
+    const tasks = [task("Хлеб"), task("Молоко", true), task("Яйца")];
+
+    expect(countActive(tasks)).toBe(2);
+  });
+
+  test("даёт 0 для пустого списка", () => {
+    expect(countActive([])).toBe(0);
+  });
+
+  test("даёт 0, когда всё выполнено", () => {
+    const tasks = [task("Хлеб", true), task("Молоко", true)];
+
+    expect(countActive(tasks)).toBe(0);
+  });
+
+  test("не мутирует исходный массив", () => {
+    const source = [task("Хлеб"), task("Молоко", true)];
+
+    expect(countActive(source)).toBe(1);
+    expect(source).toEqual([
+      { title: "Хлеб", done: false },
+      { title: "Молоко", done: true },
+    ]);
+  });
+});

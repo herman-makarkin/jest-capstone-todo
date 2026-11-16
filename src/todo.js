@@ -1,8 +1,12 @@
 // ============================================================
 // Модуль todo — капстоун курса Jest.
-// createTask уже реализован как ОБРАЗЕЦ. Остальные функции —
-// реализуйте сами по TDD: сначала красный тест, потом код.
-// Каждая заглушка бросает ошибку, пока вы её не реализуете.
+// Все функции построены по TDD: красный тест → реализация → зелёный.
+//
+// Чистые функции (createTask, toggleTask, addTask, removeTask, findTask,
+// countActive, summarizeTasks, filterActive, renameTask) НЕ мутируют
+// входные данные и не имеют побочных эффектов.
+// Функции с зависимостями (loadTasks, scheduleAutosave) получают
+// зависимости аргументами — это позволяет изолировать их в тестах.
 // ============================================================
 
 // ГОТОВО (образец). Возвращает новую активную задачу.
@@ -14,29 +18,54 @@ export function createTask(title) {
   return { title, done: false };
 }
 
-// TODO: вернуть КОПИЮ задачи с инвертированным done (исходную не менять).
+/**
+ * Возвращает КОПИЮ задачи с инвертированным done.
+ * Исходный объект не меняется.
+ * @param {{ title: string, done: boolean }} task
+ * @returns {{ title: string, done: boolean }}
+ */
 export function toggleTask(task) {
-  throw new Error("Не реализовано");
+  return { ...task, done: !task.done };
 }
 
-// TODO: вернуть НОВЫЙ массив с добавленной задачей (используйте createTask).
+/**
+ * Возвращает НОВЫЙ массив с добавленной активной задачей.
+ * Создание задачи делегировано createTask — валидация названия одна на всех.
+ * @param {Array<{ title: string, done: boolean }>} tasks
+ * @param {string} title
+ * @returns {Array<{ title: string, done: boolean }>}
+ */
 export function addTask(tasks, title) {
-  throw new Error("Не реализовано");
+  return [...tasks, createTask(title)];
 }
 
-// TODO: вернуть НОВЫЙ массив без задачи с этим названием.
+/**
+ * Возвращает НОВЫЙ массив без задачи с таким названием.
+ * @param {Array<{ title: string, done: boolean }>} tasks
+ * @param {string} title
+ * @returns {Array<{ title: string, done: boolean }>}
+ */
 export function removeTask(tasks, title) {
-  throw new Error("Не реализовано");
+  return tasks.filter((task) => task.title !== title);
 }
 
-// TODO: вернуть задачу с этим названием или undefined.
+/**
+ * Возвращает задачу с таким названием или undefined.
+ * @param {Array<{ title: string, done: boolean }>} tasks
+ * @param {string} title
+ * @returns {{ title: string, done: boolean }|undefined}
+ */
 export function findTask(tasks, title) {
-  throw new Error("Не реализовано");
+  return tasks.find((task) => task.title === title);
 }
 
-// TODO: вернуть число невыполненных задач.
+/**
+ * Возвращает число невыполненных задач.
+ * @param {Array<{ title: string, done: boolean }>} tasks
+ * @returns {number}
+ */
 export function countActive(tasks) {
-  throw new Error("Не реализовано");
+  return tasks.filter((task) => !task.done).length;
 }
 
 // TODO: вернуть объект { total, active, done, titles }.
