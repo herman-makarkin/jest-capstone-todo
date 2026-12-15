@@ -1,20 +1,11 @@
 // ============================================================
 // Модуль todo — капстоун курса Jest.
-// Все функции построены по TDD: красный тест → реализация → зелёный.
-//
-// Чистые функции (createTask, toggleTask, addTask, removeTask, findTask,
-// countActive, summarizeTasks, filterActive, renameTask) НЕ мутируют
-// входные данные и не имеют побочных эффектов.
-// Функции с зависимостями (loadTasks, scheduleAutosave) получают
-// зависимости аргументами — это позволяет изолировать их в тестах.
+// Чистые функции не мутируют вход. Зависимости у loadTasks и
+// scheduleAutosave приходят аргументами — изолируем их в тестах.
 // ============================================================
 
-/**
- * Создаёт новую активную задачу. Пустое или отсутствующее название
- * запрещено: это единственное правило валидации названия во всём модуле.
- * @param {string} title
- * @returns {{ title: string, done: boolean }}
- */
+// ГОТОВО (образец). Возвращает новую активную задачу.
+// Бросает ошибку "Название задачи обязательно" на пустом названии.
 export function createTask(title) {
   if (!title) {
     throw new Error("Название задачи обязательно");
@@ -22,62 +13,32 @@ export function createTask(title) {
   return { title, done: false };
 }
 
-/**
- * Возвращает КОПИЮ задачи с инвертированным done.
- * Исходный объект не меняется.
- * @param {{ title: string, done: boolean }} task
- * @returns {{ title: string, done: boolean }}
- */
+// Возвращает КОПИЮ задачи с инвертированным done (исходную не меняет).
 export function toggleTask(task) {
   return { ...task, done: !task.done };
 }
 
-/**
- * Возвращает НОВЫЙ массив с добавленной активной задачей.
- * Создание задачи делегировано createTask — валидация названия одна на всех.
- * @param {Array<{ title: string, done: boolean }>} tasks
- * @param {string} title
- * @returns {Array<{ title: string, done: boolean }>}
- */
+// Возвращает НОВЫЙ массив с добавленной задачей (внутри — createTask).
 export function addTask(tasks, title) {
   return [...tasks, createTask(title)];
 }
 
-/**
- * Возвращает НОВЫЙ массив без задачи с таким названием.
- * @param {Array<{ title: string, done: boolean }>} tasks
- * @param {string} title
- * @returns {Array<{ title: string, done: boolean }>}
- */
+// Возвращает НОВЫЙ массив без задачи с этим названием.
 export function removeTask(tasks, title) {
   return tasks.filter((task) => task.title !== title);
 }
 
-/**
- * Возвращает задачу с таким названием или undefined.
- * @param {Array<{ title: string, done: boolean }>} tasks
- * @param {string} title
- * @returns {{ title: string, done: boolean }|undefined}
- */
+// Возвращает задачу с этим названием или undefined.
 export function findTask(tasks, title) {
   return tasks.find((task) => task.title === title);
 }
 
-/**
- * Возвращает число невыполненных задач.
- * @param {Array<{ title: string, done: boolean }>} tasks
- * @returns {number}
- */
+// Возвращает число невыполненных задач.
 export function countActive(tasks) {
   return tasks.filter((task) => !task.done).length;
 }
 
-/**
- * Возвращает сводку по списку задач.
- * active считается через countActive — единственное место с этим правилом.
- * @param {Array<{ title: string, done: boolean }>} tasks
- * @returns {{ total: number, active: number, done: number, titles: string[] }}
- */
+// Возвращает { total, active, done, titles }; active — через countActive.
 export function summarizeTasks(tasks) {
   const active = countActive(tasks);
 
@@ -89,24 +50,13 @@ export function summarizeTasks(tasks) {
   };
 }
 
-/**
- * БОНУС. Возвращает НОВЫЙ массив только с невыполненными задачами.
- * @param {Array<{ title: string, done: boolean }>} tasks
- * @returns {Array<{ title: string, done: boolean }>}
- */
+// БОНУС. Возвращает НОВЫЙ массив только с невыполненными задачами.
 export function filterActive(tasks) {
   return tasks.filter((task) => !task.done);
 }
 
-/**
- * БОНУС. Возвращает НОВЫЙ массив, в котором задача с oldTitle
- * получает newTitle. Статус done сохраняется.
- * Пустое новое название запрещено тем же правилом, что и создание задачи.
- * @param {Array<{ title: string, done: boolean }>} tasks
- * @param {string} oldTitle
- * @param {string} newTitle
- * @returns {Array<{ title: string, done: boolean }>}
- */
+// БОНУС. Меняет название задачи на новое, done сохраняется.
+// Пустое название запрещено тем же правилом, что и при создании.
 export function renameTask(tasks, oldTitle, newTitle) {
   if (!newTitle) {
     throw new Error("Название задачи обязательно");
@@ -117,29 +67,15 @@ export function renameTask(tasks, oldTitle, newTitle) {
   );
 }
 
-/**
- * Асинхронно загружает названия через переданный API и превращает
- * их в задачи. Зависимость приходит аргументом, поэтому в тесте достаточно
- * подставить мок. Ошибку сети намеренно НЕ перехватывает: решением
- * занимается вызывающий код.
- * @param {{ fetchTitles: () => Promise<string[]> }} api
- * @returns {Promise<Array<{ title: string, done: boolean }>>}
- */
+// Берёт api.fetchTitles() и возвращает массив задач.
+// Ошибку сети пробрасывает — решает вызывающий код.
 export async function loadTasks(api) {
   const titles = await api.fetchTitles();
 
   return titles.map((title) => createTask(title));
 }
 
-/**
- * Планирует сохранение storage.save(tasks) через delay мс.
- * Возвращает id таймера, чтобы вызывающий код мог отменить автосохранение.
- * Хранилище приходит аргументом — в тесте это jest.fn() плюс виртуальное время.
- * @param {{ save: (tasks: Array) => void }} storage
- * @param {Array} tasks
- * @param {number} [delay=1000]
- * @returns {*} id таймера для clearTimeout
- */
+// Планирует storage.save(tasks) через delay мс. Возвращает id таймера.
 export function scheduleAutosave(storage, tasks, delay = 1000) {
   return setTimeout(() => storage.save(tasks), delay);
 }

@@ -14,23 +14,12 @@ import {
 } from "./todo";
 
 // ============================================================
-// Капстоун курса Jest: модуль управления задачами.
-// Тесты написаны ПЕРЕД реализацией (красный → зелёный → рефакторинг).
-//
-// Карта техник курса по блокам:
-//   createTask      → test.each (таблица «плохих» входов) + toThrow
-//   toggleTask      → toEqual + иммутабельность
-//   addTask         → toEqual на новый массив + иммутабельность + toThrow
-//   removeTask      → toEqual + иммутабельность
-//   findTask        → toEqual / toBe (тот же объект) / toBeUndefined
-//   countActive     → toBe (пустой и смешанный списки)
-//   summarizeTasks  → toMatchSnapshot
-//   loadTasks       → jest.fn() + mockResolvedValue/mockRejectedValue + await
-//   scheduleAutosave→ useFakeTimers + advanceTimersByTime + useRealTimers
+// Тесты капстона. Техники курса разложены по блокам describe:
+// test.each и toThrow — у createTask, моки — у loadTasks,
+// виртуальное время — у scheduleAutosave, снимок — у summarizeTasks.
 // ============================================================
 
-// Небольшой «фикстурный» помощник: собирает задачу с нужным done,
-// чтобы тесты не зависели от порядка вызовов чистых функций.
+// Помощник: задача с нужным done.
 const task = (title, done = false) => ({ title, done });
 
 describe("createTask", () => {
