@@ -8,26 +8,20 @@ import {
   summarizeTasks,
   loadTasks,
   scheduleAutosave,
-  // бонусные функции
   filterActive,
   renameTask,
 } from "./todo";
 
-// ============================================================
-// Тесты капстона. Техники курса разложены по блокам describe:
-// test.each и toThrow — у createTask, моки — у loadTasks,
-// виртуальное время — у scheduleAutosave, снимок — у summarizeTasks.
-// ============================================================
-
-// Помощник: задача с нужным done.
 const task = (title, done = false) => ({ title, done });
 
+// ============================================================
+// ОБРАЗЕЦ: так тестируется createTask. Повторите приём для остальных.
+// ============================================================
 describe("createTask", () => {
   test("создаёт активную задачу", () => {
     expect(createTask("Хлеб")).toEqual({ title: "Хлеб", done: false });
   });
 
-  // Параметризация: таблица «плохих» входов.
   test.each([
     ["пустая строка", ""],
     ["null", null],
@@ -202,7 +196,6 @@ describe("summarizeTasks", () => {
   });
 });
 
-// Зависимость (сеть) полностью подменена — реальных запросов тест не делает.
 describe("loadTasks", () => {
   test("превращает названия с API в новые активные задачи", async () => {
     const api = { fetchTitles: jest.fn().mockResolvedValue(["Хлеб", "Молоко"]) };
@@ -269,7 +262,6 @@ describe("loadTasks", () => {
   });
 });
 
-// Виртуальное время: тест не ждёт реальные секунды, а прокручивает таймеры.
 describe("scheduleAutosave", () => {
   let storage;
   let tasks;
@@ -280,7 +272,6 @@ describe("scheduleAutosave", () => {
     tasks = [task("Хлеб"), task("Молоко", true)];
   });
 
-  // Возвращаем реальное время, чтобы не заразить другие наборы тестов.
   afterEach(() => {
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
@@ -351,10 +342,6 @@ describe("scheduleAutosave", () => {
     expect(storage.save).toHaveBeenNthCalledWith(2, other);
   });
 });
-
-// ============================================================
-// БОНУС: дополнительные чистые функции поверх спецификации.
-// ============================================================
 
 describe("filterActive", () => {
   test("оставляет только невыполненные задачи", () => {

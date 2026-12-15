@@ -42,12 +42,10 @@ export function summarizeTasks(tasks) {
   };
 }
 
-// БОНУС.
 export function filterActive(tasks) {
   return tasks.filter((task) => !task.done);
 }
 
-// БОНУС. Новое название не может быть пустым — то же правило, что у createTask.
 export function renameTask(tasks, oldTitle, newTitle) {
   if (!newTitle) {
     throw new Error("Название задачи обязательно");
